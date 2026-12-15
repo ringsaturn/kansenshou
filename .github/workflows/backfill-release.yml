@@ -1,0 +1,70 @@
+name: Backfill Data Release
+
+# Manually rebuild and publish the release for a past week that was missed,
+# e.g. while downloads were failing. See backfill_release.py.
+
+on:
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "Week to release, e.g. 2026W42"
+        required: true
+        type: string
+      make_latest:
+        description: "Mark as the latest release (only for the newest week)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+# One at a time, so releases are created in the order they were dispatched
+concurrency:
+  group: backfill-release
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: astral-sh/setup-uv@v6
+
+      - name: Validate input and check release does not exist
+        run: |
+          if ! [[ "$WEEK" =~ ^[0-9]{4}W[0-9]{2}$ ]]; then
+            echo "::error::week must look like 2026W42, got '$WEEK'"
+            exit 1
+          fi
+          if gh release view "data-$WEEK" >/dev/null 2>&1; then
+            echo "::error::Release data-$WEEK already exists"
+            exit 1
+          fi
+        env:
+          WEEK: ${{ inputs.week }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build release assets
+        run: uv run python backfill_release.py "$WEEK" release_assets
+        env:
+          WEEK: ${{ inputs.week }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: data-${{ inputs.week }}
+          name: Data Release ${{ inputs.week }}
+          body_path: release_assets/release_body.md
+          files: |
+            release_assets/*.zip
+            release_assets/SHA256SUMS.txt
+          draft: false
+          prerelease: false
+          make_latest: ${{ inputs.make_latest }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
