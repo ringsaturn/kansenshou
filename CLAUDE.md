@@ -209,3 +209,5 @@ Wide table with columns:
 ## Data Licensing
 
 Data is provided by 国立健康危機管理研究機構. See DATA_LICENSE.md and 利用規約.md for usage terms.
+
+
