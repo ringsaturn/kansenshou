@@ -19,27 +19,23 @@ The system handles 4 distinct data types, each with different historical ranges 
 
 1. **Zensu (総数)** - Total case counts
    - 2012W37 onwards
-   - Path changed to `/jp/rapid/` from 2025W12
 
 2. **Teiten (定点)** - Sentinel surveillance data (major diseases: influenza, COVID-19, RSV, etc.)
    - 2012W37 onwards
-   - Path changed to `/jp/rapid/` from 2025W01
 
 3. **Trend (トレンド)** - 10-year historical comparison data
    - 2012W37 onwards
-   - Path changed to `/jp/rapid/` from 2025W11
    - Special wide-table format preserving 52 weeks of historical data
 
 4. **ARI (急性呼吸器感染症)** - Acute respiratory infections
    - 2025W15 onwards (newer dataset)
-   - Always uses `/jp/rapid/` path
 
 ### URL Pattern Changes
 
 The data source URL structure changed over time:
 - **2012W37-2023W01**: Old format using `/niid/images/idwr/sokuho/idwr-{year}/{yearweek}/`
-- **2023W02+**: New format using `/surveillance/idwr/rapid/{year}/{week}/`
-- **2025+**: Some types migrated to `/surveillance/idwr/jp/rapid/` (see function download_csv in main.py:9-72 for exact logic)
+- **2023W02+**: `/surveillance/idwr/provisional/{year}/{week:02d}/` for all data types (week always zero-padded)
+  - Formerly `/surveillance/idwr/rapid/` and `/surveillance/idwr/jp/rapid/`; `jp/rapid` was retired around 2026W42 (see download_csv in main.py)
 
 ### Processing Pipeline
 
