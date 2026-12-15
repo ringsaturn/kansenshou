@@ -261,3 +261,10 @@ jobs:
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Runs last so a stale dataset never blocks committing or releasing the
+      # others; it only turns the run red so silent download failures get noticed.
+      - name: Check data freshness
+        if: ${{ !inputs.skip_update }}
+        run: |
+          uv run python main.py check-freshness

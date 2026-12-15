@@ -82,6 +82,10 @@ uv run main.py merge trend
 
 # Update README statistics only
 uv run main.py update-readme
+
+# Fail if any dataset's latest week ended more than 28 days ago
+# (override with FRESHNESS_MAX_AGE_DAYS); run last in update-data.yml
+uv run main.py check-freshness
 ```
 
 ## Web Application

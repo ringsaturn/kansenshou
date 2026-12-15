@@ -598,6 +598,46 @@ def update_readme_stats():
     print("=" * 60)
 
 
+def check_freshness(max_age_days: int = 28) -> bool:
+    """
+    Check that every merged dataset contains a recent week.
+
+    The source publishes a week's data roughly 1-2 weeks after it ends, so a
+    latest week that ended more than ``max_age_days`` ago means downloads have
+    been silently failing (e.g. the source changed its URL layout again).
+
+    Returns:
+        True if all datasets are fresh, False otherwise
+    """
+    today = datetime.now().date()
+    all_fresh = True
+    for data_type in ["zensu", "teiten", "trend", "ari"]:
+        merged_file = Path("data") / data_type / f"merged_{data_type}.csv"
+        if not merged_file.exists():
+            print(f"::error::{data_type}: {merged_file} not found")
+            all_fresh = False
+            continue
+        end_dates = pd.to_datetime(
+            pd.read_csv(merged_file, usecols=["終了日"])["終了日"], errors="coerce"
+        )
+        latest = end_dates.max()
+        if pd.isna(latest):
+            print(f"::error::{data_type}: no valid 終了日 in {merged_file}")
+            all_fresh = False
+            continue
+        age = (today - latest.date()).days
+        if age > max_age_days:
+            print(
+                f"::error::{data_type}: latest week ended {latest.date()} "
+                f"({age} days ago, limit {max_age_days}). "
+                "Downloads may be failing; check the source URL layout."
+            )
+            all_fresh = False
+        else:
+            print(f"✓ {data_type}: latest week ended {latest.date()} ({age} days ago)")
+    return all_fresh
+
+
 if __name__ == "__main__":
     import sys
 
@@ -605,7 +645,13 @@ if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else None
     data_type = sys.argv[2] if len(sys.argv) > 2 else "both"
 
-    if command == "update-readme":
+    if command == "check-freshness":
+        # Fail (exit 1) if any dataset's latest week is too old
+        import os
+
+        max_age = int(os.environ.get("FRESHNESS_MAX_AGE_DAYS", "28"))
+        sys.exit(0 if check_freshness(max_age) else 1)
+    elif command == "update-readme":
         # Only update README statistics
         update_readme_stats()
     elif command == "merge":
